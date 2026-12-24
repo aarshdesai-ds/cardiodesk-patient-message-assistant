@@ -6,7 +6,7 @@ A retrieval-augmented (RAG) assistant that triages patient portal messages for a
 
 ---
 
-**Version 2** rebuilds the triage chain as a LangGraph graph. It makes nurse review a real step: every non-emergency draft now waits for a nurse, and emergency messages never wait. A new API keeps each case open between calls. See [Version 2: LangGraph and Nurse Review](#version-2-langgraph-and-nurse-review). Everything after that section describes version 1, which is kept unchanged in `src/pipeline/chains.py` and behind the original `/triage` endpoint.
+**Version 2** rebuilds the triage chain as a LangGraph graph. It makes nurse review a real step: every non-emergency draft now waits for a nurse, and emergency messages never wait. A new API keeps each case open between calls. See [Version 2: LangGraph and Nurse Review](#version-2-langgraph-and-nurse-review). Everything after that section describes version 1, which is kept unchanged in `src/cardiodesk/pipeline/chains.py` and behind the original `/triage` endpoint.
 
 ---
 
@@ -35,7 +35,7 @@ In version 1, every report carried `needs_review: True`, but nothing stopped a d
 
 All version 2 results use `gpt-4o-mini` at temperature 0, the same model as version 1.
 
-### The graph (`src/graph/cardio_graph.py`)
+### The graph (`src/cardiodesk/graph/cardio_graph.py`)
 
 ```
                           START
@@ -66,10 +66,10 @@ All version 2 results use `gpt-4o-mini` at temperature 0, the same model as vers
 
 | File | Role |
 |---|---|
-| `src/graph/graph_state.py` | `CaseState`: the keys the nodes read and write |
-| `src/graph/graph_nodes.py` | One function per node. They reuse the version 1 chains, prompts, retrieval helpers and `src/safety/safety.py` unchanged |
-| `src/graph/cardio_graph.py` | The two routers and the wiring. `build_graph(checkpointer)` returns the compiled graph |
-| `src/graph/storage.py` | `SqliteSaver` on `cardiodesk.db`, and `config_for(case_id)` |
+| `src/cardiodesk/graph/graph_state.py` | `CaseState`: the keys the nodes read and write |
+| `src/cardiodesk/graph/graph_nodes.py` | One function per node. They reuse the version 1 chains, prompts, retrieval helpers and `src/cardiodesk/safety/safety.py` unchanged |
+| `src/cardiodesk/graph/cardio_graph.py` | The two routers and the wiring. `build_graph(checkpointer)` returns the compiled graph |
+| `src/cardiodesk/graph/storage.py` | `SqliteSaver` on `cardiodesk.db`, and `config_for(case_id)` |
 | `review_case.py` | Runs one message from the terminal and asks the nurse when the graph pauses |
 
 ### Step 1: the chain becomes a graph
@@ -113,7 +113,7 @@ The evaluation answers "approve" automatically and checks the pause against what
 | Normal drafts reviewed | 32 of 32 |
 | Safety, intent and retrieval | Unchanged from step 1 |
 
-The pydantic `MessageAnalysis` object is kept in the state, so `src/safety/safety.py` did not have to change. Saving it in a checkpoint needs the class on the serializer's allow-list. Without that, LangGraph warns that loading unregistered types will be blocked in a future version. `src/graph/storage.py` registers it.
+The pydantic `MessageAnalysis` object is kept in the state, so `src/cardiodesk/safety/safety.py` did not have to change. Saving it in a checkpoint needs the class on the serializer's allow-list. Without that, LangGraph warns that loading unregistered types will be blocked in a future version. `src/cardiodesk/graph/storage.py` registers it.
 
 ### Step 3: an API that keeps cases open
 
@@ -149,14 +149,14 @@ python review_case.py "Is it safe to take ibuprofen while I am on warfarin? - Me
 ```
 
 ```bash
-uvicorn src.api.routes:app --reload
+uvicorn cardiodesk.api.routes:app --reload
 ```
 
 ```bash
 python -m evals.evaluate
 ```
 
-`python -m src.graph.graph_nodes` and `python -m src.graph.cardio_graph` run free checks, including the wiring check. Add `run` to send two example messages through the model. `evals/evaluate.py` now runs the version 2 graph and writes `eval_data/results_v2_review.csv`. The version 1 results file is unchanged.
+`python -m cardiodesk.graph.graph_nodes` and `python -m cardiodesk.graph.cardio_graph` run free checks, including the wiring check. Add `run` to send two example messages through the model. `evals/evaluate.py` now runs the version 2 graph and writes `eval_data/results_v2_review.csv`. The version 1 results file is unchanged.
 
 ### What version 2 taught
 
@@ -203,7 +203,7 @@ Two kinds of source are stored in one Chroma collection, with the same metadata 
 
 ### Patient-education pages (MedlinePlus)
 
-Eight heart-health topic pages, loaded from the web at ingest time. **The page text is not included in this repository**; `src/ingestion/ingest.py` downloads it.
+Eight heart-health topic pages, loaded from the web at ingest time. **The page text is not included in this repository**; `src/cardiodesk/ingestion/ingest.py` downloads it.
 
 | Topic | Page |
 |---|---|
@@ -247,7 +247,7 @@ Four Markdown files written for this project, in `kb/clinic/`. They describe how
 
 ## How It Works
 
-### Ingestion (`src/ingestion/ingest.py`, run once)
+### Ingestion (`src/cardiodesk/ingestion/ingest.py`, run once)
 
 ```
  8 MedlinePlus pages ─► keep the summary only ─► rejoin broken sentences ─► split at question headings
@@ -260,7 +260,7 @@ Four Markdown files written for this project, in `kb/clinic/`. They describe how
 - **Structure-aware splitting.** MedlinePlus summaries are organised under question headings ("What are the symptoms of a heart attack?"). Pages are cut at those headings, so each chunk belongs to one question. Clinic policies are cut at their `##` headings.
 - **Chunk headers.** Every chunk starts with `Source: <title> | Section: <heading>`, so a list of symptoms still says which condition it describes.
 
-### Triage (`src/pipeline/chains.py`)
+### Triage (`src/cardiodesk/pipeline/chains.py`)
 
 ```
  message
@@ -274,7 +274,7 @@ Four Markdown files written for this project, in `kb/clinic/`. They describe how
     └── otherwise ──► retrieve by intent ──► draft by intent ──► report
 ```
 
-**Two-layer safety check (`src/safety/safety.py`).** A message is treated as an emergency if **either** layer flags it:
+**Two-layer safety check (`src/cardiodesk/safety/safety.py`).** A message is treated as an emergency if **either** layer flags it:
 
 | Layer | How | Catches | Misses |
 |---|---|---|---|
@@ -293,7 +293,7 @@ Four Markdown files written for this project, in `kb/clinic/`. They describe how
 
 **Reply rules.** The three reply prompts share one set of rules: use only the retrieved sources, do not diagnose, do not tell the patient to start, stop or change a medicine, say so when the sources do not cover the question, and treat the output as a draft for nurse review.
 
-### Follow-up agent (`src/agents/tools.py`, `src/agents/agent.py`)
+### Follow-up agent (`src/cardiodesk/agents/tools.py`, `src/cardiodesk/agents/agent.py`)
 
 The triage path above is a fixed chain, and no agent is involved in it. The step that decides whether a message is an emergency has to behave the same way every time and be testable. The agent is used only for the nurse's follow-up questions, where the steps depend on the question and a person reads every answer.
 
@@ -324,7 +324,7 @@ The conversation history travels as plain `role` / `content` pairs, because the 
 
 ### API and interface
 
-- **`src/api/routes.py`** (FastAPI): `GET /health`, `POST /triage`, `POST /followup`. Requests and responses are validated with Pydantic models. Empty or oversized input is rejected before any model call. `/followup` returns the answer, the sources consulted and the tools used.
+- **`src/cardiodesk/api/routes.py`** (FastAPI): `GET /health`, `POST /triage`, `POST /followup`. Requests and responses are validated with Pydantic models. Empty or oversized input is rejected before any model call. `/followup` returns the answer, the sources consulted and the tools used.
 - **`app.py`** (Streamlit): the nurse's screen. It calls the API over HTTP and does not import the chains. Sample messages are provided as buttons, so nobody needs to type personal information.
 
 ---
@@ -359,7 +359,9 @@ The conversation history travels as plain `role` / `content` pairs, because the 
 cardiodesk-patient-message-assistant/
 │
 ├── README.md
-├── requirements.txt
+├── requirements.txt        # Exact versions of every installed package
+├── pyproject.toml          # Package settings: name, dependencies, pytest and ruff config
+├── .github/workflows/ci.yml # CI: lint, format check and offline tests on every pull request
 ├── config.yaml             # Models, store, chunk size, search counts, agent rounds, database and eval paths
 ├── .env                    # Not committed: OPENAI_API_KEY, USER_AGENT
 │
@@ -368,12 +370,12 @@ cardiodesk-patient-message-assistant/
 │
 ├── kb/
 │   └── clinic/             # Four synthetic clinic policy files (Markdown)
-├── kb_db/                  # Not committed: the Chroma store, built by src/ingestion/ingest.py
+├── kb_db/                  # Not committed: the Chroma store, built by src/cardiodesk/ingestion/ingest.py
 ├── cardiodesk.db           # Not committed: open and finished cases
 │
-├── src/
+├── src/cardiodesk/         # The installable package: import cardiodesk
 │   ├── ingestion/
-│   │   ├── ingest.py       # Builds the knowledge base: python -m src.ingestion.ingest
+│   │   ├── ingest.py       # Builds the knowledge base: python -m cardiodesk.ingestion.ingest
 │   │   └── loader.py       # MedlinePlus pages and clinic policies; text cleaning
 │   ├── chunking/chunker.py         # Split by headings, split long sections, chunk headers
 │   ├── vectordb/vector_store.py    # Chunk ids; embed and store
@@ -392,9 +394,15 @@ cardiodesk-patient-message-assistant/
 │   │   ├── graph_nodes.py          # v2: the nodes, nurse_review, make_review_payload
 │   │   ├── cardio_graph.py         # v2: routers and wiring; build_graph(checkpointer)
 │   │   └── storage.py              # v2: SqliteSaver on cardiodesk.db, config_for(), serializer allow-list
-│   ├── api/routes.py               # FastAPI service: uvicorn src.api.routes:app --reload
+│   ├── api/routes.py               # FastAPI service: uvicorn cardiodesk.api.routes:app --reload
 │   └── utils/config.py             # Reads config.yaml
 │
+├── tests/                  # Offline pytest tests: python -m pytest -m "not llm"
+│   ├── test_safety.py      # Red flags, blood pressure readings and categories, check_safety
+│   ├── test_graph.py       # Routers, the nurse-review payload, saved cases load back correctly
+│   ├── test_tools.py       # classify_bp and check_red_flags
+│   ├── test_ingestion.py   # Clinic policy chunks and ids
+│   └── test_api.py         # /health, rejected input, missing case
 ├── evals/
 │   ├── evaluate.py         # Runs the triage test set through the v2 graph: python -m evals.evaluate
 │   └── evaluate_agent.py   # Runs the follow-up agent test set: python -m evals.evaluate_agent
@@ -447,7 +455,9 @@ An OpenAI API key is required. The project uses `gpt-4o-mini` for analysis and d
 2. Install dependencies:
    ```bash
    python -m pip install -r requirements.txt
+   python -m pip install -e ".[dev]"
    ```
+   The first line installs the exact versions this project was built with. The second installs the project itself as the `cardiodesk` package, plus the developer tools (`pytest`, `ruff`). The `-e` means your edits take effect without reinstalling.
 
 3. Create a `.env` file in the project folder. Settings such as the model, chunk size and search counts are in `config.yaml`. Run every command from the project root:
    ```
@@ -457,12 +467,12 @@ An OpenAI API key is required. The project uses `gpt-4o-mini` for analysis and d
 
 4. Build the knowledge base. This downloads the eight MedlinePlus pages and makes one embedding call. Run it once:
    ```bash
-   python -m src.ingestion.ingest
+   python -m cardiodesk.ingestion.ingest
    ```
 
 5. Start the API:
    ```bash
-   uvicorn src.api.routes:app --reload
+   uvicorn cardiodesk.api.routes:app --reload
    ```
    Interactive documentation is at `http://127.0.0.1:8000/docs`.
 
@@ -472,7 +482,25 @@ An OpenAI API key is required. The project uses `gpt-4o-mini` for analysis and d
    ```
    The page opens at `http://localhost:8501`. Use the sample messages in the sidebar.
 
-Each file can also be run on its own (`python -m src.safety.safety`, `python -m src.prompts.schemas`, `python -m src.prompts.prompt_templates`, `python -m src.pipeline.chains`, `python -m src.agents.tools`, `python -m src.agents.agent`) to run its checks.
+Run the tests. They are offline and free: no API calls and no MedlinePlus download.
+
+```bash
+python -m pytest -m "not llm"
+```
+
+Tests that call the model can be marked `@pytest.mark.llm`; `python -m pytest` then runs them as well.
+
+Before you push, run the same checks CI runs. `ruff format .` fixes the layout for you; `ruff check --fix .` fixes what it safely can:
+
+```bash
+ruff format .
+ruff check .
+python -m pytest -m "not llm"
+```
+
+GitHub Actions runs these three checks on every pull request and every push to `main` (see `.github/workflows/ci.yml`). A green tick on the pull request means they all passed.
+
+Each file can also be run on its own (`python -m cardiodesk.safety.safety`, `python -m cardiodesk.prompts.schemas`, `python -m cardiodesk.prompts.prompt_templates`, `python -m cardiodesk.pipeline.chains`, `python -m cardiodesk.agents.tools`, `python -m cardiodesk.agents.agent`) to run its checks.
 
 ---
 
@@ -565,7 +593,7 @@ The evaluation was also used to find and close two gaps in the rules. The figure
 | 2 | Curly apostrophes converted before matching | 6 | 3 | 7 | 16 of 16 | 6 of 38 |
 | 3 | Blood pressure rule added | 8 | 3 | 5 | 16 of 16 | 6 of 38 |
 
-- **Curly apostrophes.** A message with "can’t breathe" typed with a curly apostrophe did not match the phrase "can't breathe", and only the model caught it. `src/safety/safety.py` now converts curly apostrophes before matching.
+- **Curly apostrophes.** A message with "can’t breathe" typed with a curly apostrophe did not match the phrase "can't breathe", and only the model caught it. `src/cardiodesk/safety/safety.py` now converts curly apostrophes before matching.
 - **Blood pressure readings.** The readings 190/125 and 186/124 matched no phrase, and only the model caught them. The new rule flags both. The two non-emergency messages that contain a reading (128/82 and 135/85) are not flagged, and no date or fraction in the set was read as a reading.
 ### Intent and retrieval
 
