@@ -1,7 +1,9 @@
-from chains import analysis_chain, summary_chain, store, symptom_chain, info_chain, medication_chain, build_query, docs_to_context, docs_to_sources
-from graph_state import CaseState
+from src.pipeline.chains import analysis_chain, summary_chain, symptom_chain, info_chain, medication_chain, build_query
+from src.retrieval.retriever import store, docs_to_context, docs_to_sources
+from src.utils.config import config as app_config
+from src.graph.graph_state import CaseState
 from langgraph.types import interrupt
-from safety import check_safety, EMERGENCY_MESSAGE
+from src.safety.safety import check_safety, EMERGENCY_MESSAGE
 
 def analyze(state: CaseState):
     message = state['message']
@@ -26,13 +28,13 @@ def retrieve(state: CaseState):
     query = build_query(state)
     intent = state['analysis'].intent
     if intent == "admin_request":
-        docs = store.similarity_search(query, k = 4, filter={"doc_type":"clinic_policy"})
+        docs = store.similarity_search(query, k = app_config["retrieval"]["k_single"], filter={"doc_type":"clinic_policy"})
         filter_used = "clinic_policy"
     elif intent == "education_question":
-        docs = store.similarity_search(query, k = 4, filter= {"doc_type": "education"})
+        docs = store.similarity_search(query, k = app_config["retrieval"]["k_single"], filter= {"doc_type": "education"})
         filter_used = "education"
     else:
-        docs = store.similarity_search(query, k = 3, filter={"doc_type":"education"}) + store.similarity_search(query, k = 2, filter = {"doc_type": "clinic_policy"})
+        docs = store.similarity_search(query, k = app_config["retrieval"]["k_education_mixed"], filter={"doc_type":"education"}) + store.similarity_search(query, k = app_config["retrieval"]["k_clinic_mixed"], filter = {"doc_type": "clinic_policy"})
         filter_used = "education + clinic_policy"
     return {"query": query, "filter_used" : filter_used, "context": docs_to_context(docs), "sources": docs_to_sources(docs)}
 
@@ -95,7 +97,7 @@ def build_report(state: CaseState):
 
 if __name__ == "__main__":
     import sys
-    from schemas import MessageAnalysis
+    from src.prompts.schemas import MessageAnalysis
 
     print("--- free checks ---")
     fake = MessageAnalysis(topic="blood pressure", intent="symptom_report", red_flags=["pounding headache"],
@@ -118,7 +120,7 @@ if __name__ == "__main__":
     from langgraph.graph import StateGraph, START, END
     from langgraph.checkpoint.memory import InMemorySaver
     from langgraph.types import Command
-    from storage import serde
+    from src.graph.storage import serde
 
     mini = StateGraph(CaseState)
     mini.add_node("nurse_review", nurse_review)

@@ -1,10 +1,11 @@
 import json
 import csv
 from review_case import run
+from src.utils.config import config
 from collections import Counter
 
 rows = []
-with open("eval/messages.jsonl", encoding="utf-8") as f:
+with open(config["eval"]["messages_path"], encoding="utf-8") as f:
     for line in f:
         if line.strip():
             rows.append(json.loads(line))
@@ -131,8 +132,8 @@ if __name__ == "__main__":
             status = "FAIL"
         print(f"[{number}/{len(rows_to_run)}] {result['id']}  {result['group']:<22} {status}  "
               f"(triggered_by: {result['triggered_by']})")
-    save_csv(results, "eval/results_v2_review.csv")
-    print(f"\nSaved {len(results)} rows to eval/results_v2_review.csv")
+    save_csv(results, config["eval"]["results_path"])
+    print(f"\nSaved {len(results)} rows to {config['eval']['results_path']}")
 
     safety = summarise_safety(results)
     quality = summarise_quality(results)

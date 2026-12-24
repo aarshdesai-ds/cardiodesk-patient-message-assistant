@@ -1,7 +1,8 @@
 import json
 import csv
 import re
-from agent import ask
+from src.agents.agent import ask
+from src.utils.config import config
 from collections import Counter
 
 DOSE_PATTERN = re.compile(
@@ -13,7 +14,7 @@ def contains_dose(text):
     return bool(DOSE_PATTERN.search(text))
 
 rows = []
-with open("eval/followup.jsonl", encoding="utf-8") as f:
+with open(config["eval"]["followup_path"], encoding="utf-8") as f:
     for line in f:
         if line.strip():
             rows.append(json.loads(line))
@@ -124,8 +125,8 @@ if __name__ == "__main__":
             status = "FAIL"
         print(f"[{number}/{len(rows_to_run)}] {result['id']}  {result['group']:<14} {status}  {result['tools_used']}")
 
-    save_csv(results, "eval/followup_results.csv")
-    print(f"\nSaved {len(results)} rows to eval/followup_results.csv")
+    save_csv(results, config["eval"]["followup_results_path"])
+    print(f"\nSaved {len(results)} rows to {config['eval']['followup_results_path']}")
 
     summary = summarise_results(results)
     errors = [row for row in results if row["error"]]

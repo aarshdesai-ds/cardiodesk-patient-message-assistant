@@ -1,11 +1,12 @@
 from fastapi import FastAPI, HTTPException
-from chains import triage_chain, store
-from cardio_graph import workflow
+from src.pipeline.chains import triage_chain
+from src.retrieval.retriever import store
+from src.graph.cardio_graph import workflow
 from langgraph.types import Command
-from agent import ask
+from src.agents.agent import ask
 from uuid import uuid4
-from storage import config_for
-from graph_nodes import make_review_payload
+from src.graph.storage import config_for
+from src.graph.graph_nodes import make_review_payload
 from pydantic import BaseModel, Field
 from typing import Literal
 
@@ -142,5 +143,3 @@ def review_case(case_id, request: ReviewRequest):
     except Exception:
             raise HTTPException(status_code = 502, detail = "The review service is temporarily unavailable...")
     return case_response(case_id)
-
-

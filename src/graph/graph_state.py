@@ -1,5 +1,5 @@
 from typing import TypedDict, Literal
-from schemas import MessageAnalysis
+from src.prompts.schemas import MessageAnalysis
 
 class CaseState(TypedDict):
     message: str

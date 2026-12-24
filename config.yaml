@@ -1,0 +1,38 @@
+# CardioDesk settings, read by src/utils/config.py.
+# Paths are relative to the project root. Run every command from the project root.
+# The safety rules (red-flag phrases, blood pressure limits) stay in src/safety/safety.py on purpose.
+
+llm:
+  model: gpt-4o-mini
+  temperature: 0
+
+embeddings:
+  model: text-embedding-3-small
+
+vectordb:
+  collection_name: cardiodesk
+  persist_directory: kb_db
+
+data:
+  clinic_folder: kb/clinic
+
+chunking:
+  chunk_size: 1000
+  chunk_overlap: 100
+
+retrieval:
+  k_single: 4          # when searching education or clinic_policy alone
+  k_education_mixed: 3 # education passages when searching both
+  k_clinic_mixed: 2    # clinic_policy passages when searching both
+
+agent:
+  max_rounds: 4
+
+storage:
+  db_path: cardiodesk.db
+
+eval:
+  messages_path: eval_data/messages.jsonl
+  results_path: eval_data/results_v2_review.csv
+  followup_path: eval_data/followup.jsonl
+  followup_results_path: eval_data/followup_results.csv

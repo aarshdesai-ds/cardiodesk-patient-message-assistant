@@ -2,22 +2,19 @@ from langchain_core.output_parsers import StrOutputParser
 from langchain_core.messages import HumanMessage, AIMessage
 from dotenv import load_dotenv
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
-from safety import check_safety, EMERGENCY_MESSAGE
+from src.safety.safety import check_safety, EMERGENCY_MESSAGE
 from langchain_chroma import Chroma
-from schemas import MessageAnalysis
-from prompts import analysis_prompt, summary_prompt, medication_prompt, symptom_prompt, info_prompt, followup_prompt
+from src.prompts.schemas import MessageAnalysis
+from src.prompts.prompt_templates import analysis_prompt, summary_prompt, medication_prompt, symptom_prompt, info_prompt, followup_prompt
 from langchain_core.runnables import RunnableLambda, RunnableParallel, RunnablePassthrough, RunnableBranch
+from src.llm.llm_client import model
+from src.retrieval.retriever import store, docs_to_context, docs_to_sources
+from src.utils.config import config
 
 load_dotenv()
 
-store = Chroma(
-    collection_name = "cardiodesk",
-    embedding_function= OpenAIEmbeddings(model="text-embedding-3-small"),
-    persist_directory="kb_db"
-)
 parser = StrOutputParser()
 
-model = ChatOpenAI(model = "gpt-4o-mini", temperature=0)
 
 analysis_chain = analysis_prompt | model.with_structured_output(MessageAnalysis)
 
@@ -58,29 +55,18 @@ def build_query(x):
     summary = x['summary']
     return f"{topic}. {summary}"
 
-def docs_to_context(docs):
-    contents = [doc.page_content for doc in docs]
-    return "\n\n".join(contents)
-
-def docs_to_sources(docs):
-    sources = []
-    for doc in docs:
-        entry = {"source_title":doc.metadata['source_title'], "section": doc.metadata['section'], "url":doc.metadata['url']}
-        if entry not in sources:
-            sources.append(entry)
-    return sources
 
 def retrieve(x):
     query = build_query(x)
     intent = x['analysis'].intent
     if intent == "admin_request":
-        docs = store.similarity_search(query = query , k = 4, filter={"doc_type":"clinic_policy"})
+        docs = store.similarity_search(query = query , k = config["retrieval"]["k_single"], filter={"doc_type":"clinic_policy"})
         filter_used = "clinic_policy"
     elif intent == "education_question":
-        docs = store.similarity_search(query=query, k = 4, filter= {"doc_type":"education"})
+        docs = store.similarity_search(query=query, k = config["retrieval"]["k_single"], filter= {"doc_type":"education"})
         filter_used = "education"
     else:
-        docs = store.similarity_search(query = query, k = 3, filter = {"doc_type":"education"}) + store.similarity_search(query = query, k=2, filter={"doc_type":"clinic_policy"})
+        docs = store.similarity_search(query = query, k = config["retrieval"]["k_education_mixed"], filter = {"doc_type":"education"}) + store.similarity_search(query = query, k=config["retrieval"]["k_clinic_mixed"], filter={"doc_type":"clinic_policy"})
         filter_used = "education + clinic_policy"
     context = docs_to_context(docs)
     sources = docs_to_sources(docs)
@@ -160,4 +146,3 @@ def build_report(x):
 report_step = RunnableLambda(build_report)
 
 triage_chain = analyze_step | safety_step | response_step | report_step
-

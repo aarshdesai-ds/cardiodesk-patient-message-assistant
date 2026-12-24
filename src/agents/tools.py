@@ -1,7 +1,8 @@
 from langchain_core.tools import tool
 from typing import Literal
-from chains import store, docs_to_context, docs_to_sources
-from safety import classify_blood_pressure, find_red_flags, CRISIS_SYSTOLIC, CRISIS_DIASTOLIC,is_plausible_reading
+from src.retrieval.retriever import store, docs_to_context, docs_to_sources
+from src.utils.config import config
+from src.safety.safety import classify_blood_pressure, find_red_flags, CRISIS_SYSTOLIC, CRISIS_DIASTOLIC,is_plausible_reading
 
 SEARCH_NOTE = ("Note: these are the closest passages by meaning. They may not answer the question. "
                "Use only what the passages actually say, and if they do not cover the question, say so.")
@@ -15,11 +16,11 @@ RED_FLAG_BASIS = ("Basis: the clinic's fixed emergency phrase list in the safety
 
 def search_kb(query, doc_type = "both"):
     if doc_type == "clinic_policy":
-        docs = store.similarity_search(query = query, k = 4, filter= {"doc_type": "clinic_policy"})
+        docs = store.similarity_search(query = query, k = config["retrieval"]["k_single"], filter= {"doc_type": "clinic_policy"})
     elif doc_type == "education":
-        docs = store.similarity_search(query = query, k = 4, filter= {"doc_type": "education"})
+        docs = store.similarity_search(query = query, k = config["retrieval"]["k_single"], filter= {"doc_type": "education"})
     else:
-        docs = store.similarity_search(query = query, k = 3, filter = {"doc_type":"education"}) + store.similarity_search(query = query, k=2, filter={"doc_type":"clinic_policy"})
+        docs = store.similarity_search(query = query, k = config["retrieval"]["k_education_mixed"], filter = {"doc_type":"education"}) + store.similarity_search(query = query, k=config["retrieval"]["k_clinic_mixed"], filter={"doc_type":"clinic_policy"})
 
     context = docs_to_context(docs)
     sources = docs_to_sources(docs)
