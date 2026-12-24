@@ -11,8 +11,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     env:
-      # A fake key: the code creates the OpenAI clients when imported, but the offline tests never call them.
-      OPENAI_API_KEY: sk-ci-placeholder-not-a-real-key
+      # The repository secret. The code creates the OpenAI clients when imported, but the offline tests never call them.
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       USER_AGENT: cardiodesk-ci
     steps:
       - uses: actions/checkout@v4
