@@ -1,10 +1,11 @@
 from langchain_core.messages import SystemMessage, HumanMessage, AIMessage, ToolMessage
-from tools import search_kb, tools, SEARCH_NOTE
-from chains import model
+from src.agents.tools import search_kb, tools, SEARCH_NOTE
+from src.llm.llm_client import model
+from src.utils.config import config
 
 model_with_tools = model.bind_tools(tools)
 
-MAX_ROUNDS = 4
+MAX_ROUNDS = config["agent"]["max_rounds"]
 
 tools_by_name = {t.name: t for t in tools}
 

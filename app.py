@@ -1,8 +1,8 @@
 """CardioDesk - the nurse's screen.
 
-This page talks to the CardioDesk API over HTTP. It does not import chains.py.
+This page talks to the CardioDesk API over HTTP. It does not import src/pipeline/chains.py.
 
-Run the API first:   uvicorn api:app --reload
+Run the API first:   uvicorn src.api.routes:app --reload
 Then this page:      streamlit run app.py
 """
 import os

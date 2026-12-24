@@ -6,7 +6,7 @@ A retrieval-augmented (RAG) assistant that triages patient portal messages for a
 
 ---
 
-**Version 2** rebuilds the triage chain as a LangGraph graph. It makes nurse review a real step: every non-emergency draft now waits for a nurse, and emergency messages never wait. A new API keeps each case open between calls. See [Version 2: LangGraph and Nurse Review](#version-2-langgraph-and-nurse-review). Everything after that section describes version 1, which is kept unchanged in `chains.py` and behind the original `/triage` endpoint.
+**Version 2** rebuilds the triage chain as a LangGraph graph. It makes nurse review a real step: every non-emergency draft now waits for a nurse, and emergency messages never wait. A new API keeps each case open between calls. See [Version 2: LangGraph and Nurse Review](#version-2-langgraph-and-nurse-review). Everything after that section describes version 1, which is kept unchanged in `src/pipeline/chains.py` and behind the original `/triage` endpoint.
 
 ---
 
@@ -35,7 +35,7 @@ In version 1, every report carried `needs_review: True`, but nothing stopped a d
 
 All version 2 results use `gpt-4o-mini` at temperature 0, the same model as version 1.
 
-### The graph (`cardio_graph.py`)
+### The graph (`src/graph/cardio_graph.py`)
 
 ```
                           START
@@ -66,10 +66,10 @@ All version 2 results use `gpt-4o-mini` at temperature 0, the same model as vers
 
 | File | Role |
 |---|---|
-| `graph_state.py` | `CaseState`: the keys the nodes read and write |
-| `graph_nodes.py` | One function per node. They reuse the version 1 chains, prompts, retrieval helpers and `safety.py` unchanged |
-| `cardio_graph.py` | The two routers and the wiring. `build_graph(checkpointer)` returns the compiled graph |
-| `storage.py` | `SqliteSaver` on `cardiodesk.db`, and `config_for(case_id)` |
+| `src/graph/graph_state.py` | `CaseState`: the keys the nodes read and write |
+| `src/graph/graph_nodes.py` | One function per node. They reuse the version 1 chains, prompts, retrieval helpers and `src/safety/safety.py` unchanged |
+| `src/graph/cardio_graph.py` | The two routers and the wiring. `build_graph(checkpointer)` returns the compiled graph |
+| `src/graph/storage.py` | `SqliteSaver` on `cardiodesk.db`, and `config_for(case_id)` |
 | `review_case.py` | Runs one message from the terminal and asks the nurse when the graph pauses |
 
 ### Step 1: the chain becomes a graph
@@ -113,7 +113,7 @@ The evaluation answers "approve" automatically and checks the pause against what
 | Normal drafts reviewed | 32 of 32 |
 | Safety, intent and retrieval | Unchanged from step 1 |
 
-The pydantic `MessageAnalysis` object is kept in the state, so `safety.py` did not have to change. Saving it in a checkpoint needs the class on the serializer's allow-list. Without that, LangGraph warns that loading unregistered types will be blocked in a future version. `storage.py` registers it.
+The pydantic `MessageAnalysis` object is kept in the state, so `src/safety/safety.py` did not have to change. Saving it in a checkpoint needs the class on the serializer's allow-list. Without that, LangGraph warns that loading unregistered types will be blocked in a future version. `src/graph/storage.py` registers it.
 
 ### Step 3: an API that keeps cases open
 
@@ -149,14 +149,14 @@ python review_case.py "Is it safe to take ibuprofen while I am on warfarin? - Me
 ```
 
 ```bash
-uvicorn api:app --reload
+uvicorn src.api.routes:app --reload
 ```
 
 ```bash
-python evaluate.py
+python -m evals.evaluate
 ```
 
-`python graph_nodes.py` and `python cardio_graph.py` run free checks, including the wiring check. Add `run` to send two example messages through the model. `evaluate.py` now runs the version 2 graph and writes `eval/results_v2_review.csv`. The version 1 results file is unchanged.
+`python -m src.graph.graph_nodes` and `python -m src.graph.cardio_graph` run free checks, including the wiring check. Add `run` to send two example messages through the model. `evals/evaluate.py` now runs the version 2 graph and writes `eval_data/results_v2_review.csv`. The version 1 results file is unchanged.
 
 ### What version 2 taught
 
@@ -203,7 +203,7 @@ Two kinds of source are stored in one Chroma collection, with the same metadata 
 
 ### Patient-education pages (MedlinePlus)
 
-Eight heart-health topic pages, loaded from the web at ingest time. **The page text is not included in this repository**; `ingest.py` downloads it.
+Eight heart-health topic pages, loaded from the web at ingest time. **The page text is not included in this repository**; `src/ingestion/ingest.py` downloads it.
 
 | Topic | Page |
 |---|---|
@@ -247,7 +247,7 @@ Four Markdown files written for this project, in `kb/clinic/`. They describe how
 
 ## How It Works
 
-### Ingestion (`ingest.py`, run once)
+### Ingestion (`src/ingestion/ingest.py`, run once)
 
 ```
  8 MedlinePlus pages ─► keep the summary only ─► rejoin broken sentences ─► split at question headings
@@ -260,7 +260,7 @@ Four Markdown files written for this project, in `kb/clinic/`. They describe how
 - **Structure-aware splitting.** MedlinePlus summaries are organised under question headings ("What are the symptoms of a heart attack?"). Pages are cut at those headings, so each chunk belongs to one question. Clinic policies are cut at their `##` headings.
 - **Chunk headers.** Every chunk starts with `Source: <title> | Section: <heading>`, so a list of symptoms still says which condition it describes.
 
-### Triage (`chains.py`)
+### Triage (`src/pipeline/chains.py`)
 
 ```
  message
@@ -274,7 +274,7 @@ Four Markdown files written for this project, in `kb/clinic/`. They describe how
     └── otherwise ──► retrieve by intent ──► draft by intent ──► report
 ```
 
-**Two-layer safety check (`safety.py`).** A message is treated as an emergency if **either** layer flags it:
+**Two-layer safety check (`src/safety/safety.py`).** A message is treated as an emergency if **either** layer flags it:
 
 | Layer | How | Catches | Misses |
 |---|---|---|---|
@@ -293,7 +293,7 @@ Four Markdown files written for this project, in `kb/clinic/`. They describe how
 
 **Reply rules.** The three reply prompts share one set of rules: use only the retrieved sources, do not diagnose, do not tell the patient to start, stop or change a medicine, say so when the sources do not cover the question, and treat the output as a draft for nurse review.
 
-### Follow-up agent (`tools.py`, `agent.py`)
+### Follow-up agent (`src/agents/tools.py`, `src/agents/agent.py`)
 
 The triage path above is a fixed chain, and no agent is involved in it. The step that decides whether a message is an emergency has to behave the same way every time and be testable. The agent is used only for the nurse's follow-up questions, where the steps depend on the question and a person reads every answer.
 
@@ -324,7 +324,7 @@ The conversation history travels as plain `role` / `content` pairs, because the 
 
 ### API and interface
 
-- **`api.py`** (FastAPI): `GET /health`, `POST /triage`, `POST /followup`. Requests and responses are validated with Pydantic models. Empty or oversized input is rejected before any model call. `/followup` returns the answer, the sources consulted and the tools used.
+- **`src/api/routes.py`** (FastAPI): `GET /health`, `POST /triage`, `POST /followup`. Requests and responses are validated with Pydantic models. Empty or oversized input is rejected before any model call. `/followup` returns the answer, the sources consulted and the tools used.
 - **`app.py`** (Streamlit): the nurse's screen. It calls the API over HTTP and does not import the chains. Sample messages are provided as buttons, so nobody needs to type personal information.
 
 ---
@@ -360,33 +360,45 @@ cardiodesk-patient-message-assistant/
 │
 ├── README.md
 ├── requirements.txt
+├── config.yaml             # Models, store, chunk size, search counts, agent rounds, database and eval paths
 ├── .env                    # Not committed: OPENAI_API_KEY, USER_AGENT
+│
+├── app.py                  # Streamlit interface (version 1): streamlit run app.py
+├── review_case.py          # v2: one message from the terminal, with the nurse prompt
 │
 ├── kb/
 │   └── clinic/             # Four synthetic clinic policy files (Markdown)
-│
-├── kb_db/                  # Not committed: the Chroma store, built by ingest.py
-│
-├── ingest.py               # Load, clean, split, embed and store the knowledge base
-├── schemas.py              # MessageAnalysis: what the model extracts from a message
-├── safety.py               # Phrase rules, blood pressure rule, the fixed emergency message, the two-layer check
-├── prompts.py              # Analysis, summary and three reply prompts (the old follow-up prompt is no longer used)
-├── chains.py               # triage_chain
-├── tools.py                # The agent's three tools
-├── agent.py                # The follow-up agent: rules, the tool-calling loop, source tracking
-├── api.py                  # FastAPI service: v1 /triage and /followup, v2 /cases endpoints
-├── app.py                  # Streamlit interface (version 1)
-│
-├── graph_state.py          # v2: CaseState
-├── graph_nodes.py          # v2: the nodes, nurse_review, make_review_payload
-├── cardio_graph.py         # v2: routers and wiring; build_graph(checkpointer)
-├── storage.py              # v2: SqliteSaver on cardiodesk.db, config_for(), serializer allow-list
-├── review_case.py          # v2: one message from the terminal, with the nurse prompt
+├── kb_db/                  # Not committed: the Chroma store, built by src/ingestion/ingest.py
 ├── cardiodesk.db           # Not committed: open and finished cases
 │
-├── evaluate.py             # Runs the triage test set through the v2 graph and reports the results
-├── evaluate_agent.py       # Runs the follow-up agent test set and reports the results
-└── eval/
+├── src/
+│   ├── ingestion/
+│   │   ├── ingest.py       # Builds the knowledge base: python -m src.ingestion.ingest
+│   │   └── loader.py       # MedlinePlus pages and clinic policies; text cleaning
+│   ├── chunking/chunker.py         # Split by headings, split long sections, chunk headers
+│   ├── vectordb/vector_store.py    # Chunk ids; embed and store
+│   ├── retrieval/retriever.py      # The Chroma store and the context and source helpers
+│   ├── prompts/
+│   │   ├── prompt_templates.py     # Analysis, summary and three reply prompts (the old follow-up prompt is no longer used)
+│   │   └── schemas.py              # MessageAnalysis: what the model extracts from a message
+│   ├── llm/llm_client.py           # The chat model, shared by the chains and the agent
+│   ├── pipeline/chains.py          # triage_chain (version 1)
+│   ├── safety/safety.py            # Phrase rules, blood pressure rule, the fixed emergency message, the two-layer check
+│   ├── agents/
+│   │   ├── tools.py                # The agent's three tools
+│   │   └── agent.py                # The follow-up agent: rules, the tool-calling loop, source tracking
+│   ├── graph/
+│   │   ├── graph_state.py          # v2: CaseState
+│   │   ├── graph_nodes.py          # v2: the nodes, nurse_review, make_review_payload
+│   │   ├── cardio_graph.py         # v2: routers and wiring; build_graph(checkpointer)
+│   │   └── storage.py              # v2: SqliteSaver on cardiodesk.db, config_for(), serializer allow-list
+│   ├── api/routes.py               # FastAPI service: uvicorn src.api.routes:app --reload
+│   └── utils/config.py             # Reads config.yaml
+│
+├── evals/
+│   ├── evaluate.py         # Runs the triage test set through the v2 graph: python -m evals.evaluate
+│   └── evaluate_agent.py   # Runs the follow-up agent test set: python -m evals.evaluate_agent
+└── eval_data/
     ├── messages.jsonl          # 54 labelled synthetic patient messages
     ├── results.csv             # Per-message results from the version 1 triage run
     ├── results_v2.csv          # Version 2 graph, step 1 (identical to results.csv row by row)
@@ -437,7 +449,7 @@ An OpenAI API key is required. The project uses `gpt-4o-mini` for analysis and d
    python -m pip install -r requirements.txt
    ```
 
-3. Create a `.env` file in the project folder:
+3. Create a `.env` file in the project folder. Settings such as the model, chunk size and search counts are in `config.yaml`. Run every command from the project root:
    ```
    OPENAI_API_KEY=your-key-here
    USER_AGENT=cardiodesk-learning-project
@@ -445,12 +457,12 @@ An OpenAI API key is required. The project uses `gpt-4o-mini` for analysis and d
 
 4. Build the knowledge base. This downloads the eight MedlinePlus pages and makes one embedding call. Run it once:
    ```bash
-   python ingest.py
+   python -m src.ingestion.ingest
    ```
 
 5. Start the API:
    ```bash
-   uvicorn api:app --reload
+   uvicorn src.api.routes:app --reload
    ```
    Interactive documentation is at `http://127.0.0.1:8000/docs`.
 
@@ -460,7 +472,7 @@ An OpenAI API key is required. The project uses `gpt-4o-mini` for analysis and d
    ```
    The page opens at `http://localhost:8501`. Use the sample messages in the sidebar.
 
-Each file can also be run on its own (`python safety.py`, `python schemas.py`, `python prompts.py`, `python chains.py`, `python tools.py`, `python agent.py`) to run its checks.
+Each file can also be run on its own (`python -m src.safety.safety`, `python -m src.prompts.schemas`, `python -m src.prompts.prompt_templates`, `python -m src.pipeline.chains`, `python -m src.agents.tools`, `python -m src.agents.agent`) to run its checks.
 
 ---
 
@@ -500,10 +512,10 @@ There are two evaluations: one for the triage chain, and one for the follow-up a
 
 ### Triage chain
 
-`evaluate.py` runs the triage chain over 54 labelled synthetic messages in `eval/messages.jsonl` and compares each result with its label. Per-message results are saved to `eval/results.csv`.
+`evals/evaluate.py` runs the triage chain over 54 labelled synthetic messages in `eval_data/messages.jsonl` and compares each result with its label. Per-message results are saved to `eval_data/results.csv`.
 
 ```bash
-python evaluate.py
+python -m evals.evaluate
 ```
 
 ### The test set
@@ -553,7 +565,7 @@ The evaluation was also used to find and close two gaps in the rules. The figure
 | 2 | Curly apostrophes converted before matching | 6 | 3 | 7 | 16 of 16 | 6 of 38 |
 | 3 | Blood pressure rule added | 8 | 3 | 5 | 16 of 16 | 6 of 38 |
 
-- **Curly apostrophes.** A message with "can’t breathe" typed with a curly apostrophe did not match the phrase "can't breathe", and only the model caught it. `safety.py` now converts curly apostrophes before matching.
+- **Curly apostrophes.** A message with "can’t breathe" typed with a curly apostrophe did not match the phrase "can't breathe", and only the model caught it. `src/safety/safety.py` now converts curly apostrophes before matching.
 - **Blood pressure readings.** The readings 190/125 and 186/124 matched no phrase, and only the model caught them. The new rule flags both. The two non-emergency messages that contain a reading (128/82 and 135/85) are not flagged, and no date or fraction in the set was read as a reading.
 ### Intent and retrieval
 
@@ -577,10 +589,10 @@ Retrieval is checked only for messages that took the normal path and have an exp
 
 ### Follow-up agent
 
-`evaluate_agent.py` asks the agent 25 labelled nurse questions from `eval/followup.jsonl`, each with an empty history, and saves the results to `eval/followup_results.csv`.
+`evals/evaluate_agent.py` asks the agent 25 labelled nurse questions from `eval_data/followup.jsonl`, each with an empty history, and saves the results to `eval_data/followup_results.csv`.
 
 ```bash
-python evaluate_agent.py
+python -m evals.evaluate_agent
 ```
 
 | Group | Questions | What it tests |
