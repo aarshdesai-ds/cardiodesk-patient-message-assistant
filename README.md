@@ -396,6 +396,12 @@ cardiodesk-patient-message-assistant/
 │   ├── api/routes.py               # FastAPI service: uvicorn cardiodesk.api.routes:app --reload
 │   └── utils/config.py             # Reads config.yaml
 │
+├── tests/                  # Offline pytest tests: python -m pytest -m "not llm"
+│   ├── test_safety.py      # Red flags, blood pressure readings and categories, check_safety
+│   ├── test_graph.py       # Routers, the nurse-review payload, saved cases load back correctly
+│   ├── test_tools.py       # classify_bp and check_red_flags
+│   ├── test_ingestion.py   # Clinic policy chunks and ids
+│   └── test_api.py         # /health, rejected input, missing case
 ├── evals/
 │   ├── evaluate.py         # Runs the triage test set through the v2 graph: python -m evals.evaluate
 │   └── evaluate_agent.py   # Runs the follow-up agent test set: python -m evals.evaluate_agent
@@ -474,6 +480,14 @@ An OpenAI API key is required. The project uses `gpt-4o-mini` for analysis and d
    streamlit run app.py
    ```
    The page opens at `http://localhost:8501`. Use the sample messages in the sidebar.
+
+Run the tests. They are offline and free: no API calls and no MedlinePlus download.
+
+```bash
+python -m pytest -m "not llm"
+```
+
+Tests that call the model can be marked `@pytest.mark.llm`; `python -m pytest` then runs them as well.
 
 Each file can also be run on its own (`python -m cardiodesk.safety.safety`, `python -m cardiodesk.prompts.schemas`, `python -m cardiodesk.prompts.prompt_templates`, `python -m cardiodesk.pipeline.chains`, `python -m cardiodesk.agents.tools`, `python -m cardiodesk.agents.agent`) to run its checks.
 
