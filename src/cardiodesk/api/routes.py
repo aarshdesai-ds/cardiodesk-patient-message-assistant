@@ -1,14 +1,17 @@
+from typing import Literal
+from uuid import uuid4
+
 from fastapi import FastAPI, HTTPException
+from langgraph.types import Command
+from pydantic import BaseModel, Field
+
+from cardiodesk.agents.agent import ask
+from cardiodesk.graph.cardio_graph import workflow
+from cardiodesk.graph.graph_nodes import make_review_payload
+from cardiodesk.graph.storage import config_for
 from cardiodesk.pipeline.chains import triage_chain
 from cardiodesk.retrieval.retriever import store
-from cardiodesk.graph.cardio_graph import workflow
-from langgraph.types import Command
-from cardiodesk.agents.agent import ask
-from uuid import uuid4
-from cardiodesk.graph.storage import config_for
-from cardiodesk.graph.graph_nodes import make_review_payload
-from pydantic import BaseModel, Field
-from typing import Literal
+
 
 class TriageRequest(BaseModel):
 
@@ -103,10 +106,10 @@ def health():
 
 @app.post("/triage", response_model=TriageResponse)
 def triage(request: TriageRequest):
-    try: 
+    try:
         report = triage_chain.invoke({"message":request.message})
         return report
-    except Exception as e:
+    except Exception:
         raise HTTPException(status_code=502, detail = "The triage service is temporarily unavailable due to some error.")
 
 @app.post("/followup", response_model=FollowupResponse)
@@ -117,7 +120,7 @@ def followup(request: FollowupRequest):
     try:
         result = ask(request.question, request.topic,history)
         return result
-    except Exception as e:
+    except Exception:
         raise HTTPException(status_code=502, detail = "The triage service is temporarily unavailable due to some error.")
 
 @app.post("/cases", response_model=CaseResponse)
@@ -125,7 +128,7 @@ def create_case(request: CaseRequest):
     case_id = uuid4().hex[:8]
     try:
         workflow.invoke({"message": request.message}, config=config_for(case_id))
-    except Exception as e:
+    except Exception:
         raise HTTPException(status_code=502, detail = "The case service is temporarily unavailable due to some error.")
     return case_response(case_id)
 

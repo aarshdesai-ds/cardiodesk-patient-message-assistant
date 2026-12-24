@@ -1,10 +1,10 @@
 from dotenv import load_dotenv
+
 load_dotenv()
 
-from cardiodesk.ingestion.loader import load_education_pages, load_clinic_docs
-from cardiodesk.chunking.chunker import split_by_headings, split_long_sections, add_chunk_header
-from cardiodesk.vectordb.vector_store import make_ids, build_store
-
+from cardiodesk.chunking.chunker import add_chunk_header, split_by_headings, split_long_sections
+from cardiodesk.ingestion.loader import load_clinic_docs, load_education_pages
+from cardiodesk.vectordb.vector_store import build_store, make_ids
 
 if __name__ == "__main__":
     # Education pages

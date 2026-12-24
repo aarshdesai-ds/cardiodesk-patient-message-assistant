@@ -71,4 +71,3 @@ def check_safety(message, analysis):
             "model_urgency": analysis.urgency,
             "triggered_by": triggered_by,
             "bp_readings":crisis_readings}
-    

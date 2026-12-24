@@ -1,5 +1,6 @@
-from langchain_openai import ChatOpenAI
 from dotenv import load_dotenv
+from langchain_openai import ChatOpenAI
+
 from cardiodesk.utils.config import config
 
 load_dotenv()

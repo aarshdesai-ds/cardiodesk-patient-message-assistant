@@ -43,3 +43,16 @@ testpaths = ["tests"]
 markers = [
     "llm: calls the OpenAI API (needs OPENAI_API_KEY, costs money). Skip with: pytest -m \"not llm\"",
 ]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+# E/W: style errors and whitespace, F: likely bugs (unused or undefined names), I: import order
+select = ["E", "F", "I", "W"]
+ignore = [
+    "E501",  # line length: the long prompt strings cannot be wrapped
+    "E712",  # `== True` comparisons: changing them could change behavior, so they are left as written
+    "E402",  # imports after load_dotenv(): the .env file must be read before those imports run
+]

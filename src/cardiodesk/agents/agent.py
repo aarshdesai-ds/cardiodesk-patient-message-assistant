@@ -1,5 +1,6 @@
-from langchain_core.messages import SystemMessage, HumanMessage, AIMessage, ToolMessage
-from cardiodesk.agents.tools import search_kb, tools, SEARCH_NOTE
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
+
+from cardiodesk.agents.tools import SEARCH_NOTE, search_kb, tools
 from cardiodesk.llm.llm_client import model
 from cardiodesk.utils.config import config
 

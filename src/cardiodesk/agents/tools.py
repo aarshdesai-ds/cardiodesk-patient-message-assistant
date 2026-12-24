@@ -1,8 +1,16 @@
-from langchain_core.tools import tool
 from typing import Literal
-from cardiodesk.retrieval.retriever import store, docs_to_context, docs_to_sources
+
+from langchain_core.tools import tool
+
+from cardiodesk.retrieval.retriever import docs_to_context, docs_to_sources, store
+from cardiodesk.safety.safety import (
+    CRISIS_DIASTOLIC,
+    CRISIS_SYSTOLIC,
+    classify_blood_pressure,
+    find_red_flags,
+    is_plausible_reading,
+)
 from cardiodesk.utils.config import config
-from cardiodesk.safety.safety import classify_blood_pressure, find_red_flags, CRISIS_SYSTOLIC, CRISIS_DIASTOLIC,is_plausible_reading
 
 SEARCH_NOTE = ("Note: these are the closest passages by meaning. They may not answer the question. "
                "Use only what the passages actually say, and if they do not cover the question, say so.")

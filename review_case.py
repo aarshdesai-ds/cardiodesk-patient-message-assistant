@@ -1,8 +1,11 @@
-from cardiodesk.graph.cardio_graph import workflow
-from cardiodesk.graph.storage import config_for
 import sys
 from uuid import uuid4
+
 from langgraph.types import Command
+
+from cardiodesk.graph.cardio_graph import workflow
+from cardiodesk.graph.storage import config_for
+
 
 def make_config():
     config = config_for(f"cli-{uuid4().hex[:6]}")
@@ -42,7 +45,7 @@ def print_report(report):
         print(f"EMERGENCY: fixed message sent at once, no review needed (triggered by {report['safety']['triggered_by']})")
     for key in ["path", "intent", "urgency", "is_emergency", "review_decision"]:
         print(f"{key:<16}{report[key]}")
-    print(f"{'triggered_by':<16}{report['safety']['triggered_by']}") 
+    print(f"{'triggered_by':<16}{report['safety']['triggered_by']}")
     print(f"reply:\n{report['draft_reply']}")
 
 if __name__ == "__main__":

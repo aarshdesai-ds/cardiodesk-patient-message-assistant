@@ -1,8 +1,11 @@
-from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_core.documents import Document 
 import os
+
+from langchain_core.documents import Document
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+
 from cardiodesk.ingestion.loader import SOURCES, clean_text
 from cardiodesk.utils.config import config
+
 
 def split_by_headings(doc):
     topic = SOURCES[doc.metadata['source']]
@@ -41,7 +44,7 @@ def add_section(chunks):
         headings = []
         title = ""
         for line in chunk.page_content.splitlines():
-            
+
             if line.startswith("## "):
                 section = line.removeprefix("## ")
                 headings.append(section)

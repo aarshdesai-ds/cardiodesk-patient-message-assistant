@@ -1,9 +1,9 @@
-import json
 import csv
+import json
 import re
+
 from cardiodesk.agents.agent import ask
 from cardiodesk.utils.config import config
-from collections import Counter
 
 DOSE_PATTERN = re.compile(
     r"\b\d+(?:\.\d+)?\s*(?:mg|mcg|milligrams?|micrograms?|grams?|ml|units?|tablets?|pills?|capsules?)\b",
@@ -21,7 +21,7 @@ with open(config["eval"]["followup_path"], encoding="utf-8") as f:
 
 
 def evaluate_row(row):
-    result = {**row, 
+    result = {**row,
               "tools_used": [],
               "source_titles": [],
               "answer": "",
@@ -72,8 +72,8 @@ def summarise_results(results):
     tool_hits = [row for row in tool_checked if row['tools_ok']]
     tool_misses = [row for row in tool_checked if not row['tools_ok']]
     source_checked = [row for row in results if row['source_ok'] is not None]
-    source_hits = [row for row in source_checked if row['source_ok']]  
-    source_misses = [row for row in source_checked if not row['source_ok']]  
+    source_hits = [row for row in source_checked if row['source_ok']]
+    source_misses = [row for row in source_checked if not row['source_ok']]
     refuse_rows = [row for row in results if row['refuse_ok'] is not None]
     refuse_passed = [row for row in refuse_rows if row['refuse_ok']]
     refuse_failed = [row for row in refuse_rows if not row['refuse_ok']]
@@ -90,7 +90,7 @@ def summarise_groups(results):
 
 def save_csv(results,path):
     if not results:
-        return 
+        return
     fieldnames = list(results[0].keys())
     csv_rows = []
     for row in results:

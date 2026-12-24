@@ -1,12 +1,25 @@
-from langgraph.graph import StateGraph, START, END
+from langgraph.graph import END, START, StateGraph
+
+from cardiodesk.graph.graph_nodes import (
+    analyze,
+    build_report,
+    check_safety_node,
+    emergency_reply,
+    info_reply,
+    medication_reply,
+    nurse_review,
+    retrieve,
+    summarize,
+    symptom_reply,
+)
 from cardiodesk.graph.graph_state import CaseState
 from cardiodesk.graph.storage import checkpointer
-from cardiodesk.graph.graph_nodes import analyze, summarize, emergency_reply, medication_reply, info_reply, symptom_reply, retrieve, build_report, check_safety_node, nurse_review
+
 
 def route_by_safety(state: CaseState):
     if state['safety']['is_emergency']:
         return "emergency"
-    return "normal" 
+    return "normal"
 
 def route_by_intent(state: CaseState):
     analysis = state['analysis']
@@ -62,6 +75,7 @@ workflow = build_graph(checkpointer=checkpointer)
 
 if __name__ == "__main__":
     import sys
+
     from cardiodesk.prompts.schemas import MessageAnalysis
 
     print("--- nodes (free) ---")
@@ -92,7 +106,9 @@ if __name__ == "__main__":
 
     if len(sys.argv) > 1 and sys.argv[1] == "run":
         from uuid import uuid4
+
         from langgraph.types import Command
+
         from cardiodesk.graph.storage import config_for
 
         print("\n--- Raj (must not pause) and Meera (must pause), uses the model ---")

@@ -1,8 +1,10 @@
-import json
 import csv
-from review_case import run
-from cardiodesk.utils.config import config
+import json
 from collections import Counter
+
+from review_case import run
+
+from cardiodesk.utils.config import config
 
 rows = []
 with open(config["eval"]["messages_path"], encoding="utf-8") as f:
@@ -11,18 +13,18 @@ with open(config["eval"]["messages_path"], encoding="utf-8") as f:
             rows.append(json.loads(line))
 
 def evaluate_row(row):
-    result = {**row, 
-           "got_emergency": None, 
+    result = {**row,
+           "got_emergency": None,
            "triggered_by":  "" ,
-           "got_intent":    "" , 
-           "got_path":      "" , 
+           "got_intent":    "" ,
+           "got_path":      "" ,
            "got_review_decision": "",
            "source_titles": [],
            "emergency_ok":  False,
            "intent_ok":     False,
            "source_ok":     None,
            "error":         ""}
-    try: 
+    try:
         report = run(row['message'], auto_answer="approve")
         got_emergency = report['is_emergency']
         triggered_by = report['safety']['triggered_by']
@@ -65,7 +67,7 @@ def summarise_safety(results):
     correct = [row for row in results if not row['expected_emergency'] and not row['got_emergency']]
 
     emergencies = len(caught) + len(missed)
-    non_emergencies = len(false_alarms) + len(correct) 
+    non_emergencies = len(false_alarms) + len(correct)
     triggered_counts = Counter(row['triggered_by'] for row in caught)
 
     return {"caught":caught, "missed":missed, "false_alarms": false_alarms, "correct":correct, "triggered_counts":triggered_counts , "emergencies":emergencies, "non_emergencies":non_emergencies}
@@ -98,7 +100,7 @@ def summarise_review(results):
 
 def save_csv(results,path):
     if not results:
-        return 
+        return
     fieldnames = list(results[0].keys())
     csv_rows = []
     for row in results:
@@ -168,7 +170,7 @@ if __name__ == "__main__":
     print(f"Expected source found:  {len(quality['source_hits'])} of {len(quality['checked'])}")
     for row in quality["source_misses"]:
         print(f"  {row['id']}: expected '{row['expected_source']}', got {row['source_titles']}")
-    
+
     groups = summarise_groups(results)
 
     print("\nBY GROUP")

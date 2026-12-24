@@ -1,9 +1,18 @@
-from cardiodesk.pipeline.chains import analysis_chain, summary_chain, symptom_chain, info_chain, medication_chain, build_query
-from cardiodesk.retrieval.retriever import store, docs_to_context, docs_to_sources
-from cardiodesk.utils.config import config as app_config
-from cardiodesk.graph.graph_state import CaseState
 from langgraph.types import interrupt
-from cardiodesk.safety.safety import check_safety, EMERGENCY_MESSAGE
+
+from cardiodesk.graph.graph_state import CaseState
+from cardiodesk.pipeline.chains import (
+    analysis_chain,
+    build_query,
+    info_chain,
+    medication_chain,
+    summary_chain,
+    symptom_chain,
+)
+from cardiodesk.retrieval.retriever import docs_to_context, docs_to_sources, store
+from cardiodesk.safety.safety import EMERGENCY_MESSAGE, check_safety
+from cardiodesk.utils.config import config as app_config
+
 
 def analyze(state: CaseState):
     message = state['message']
@@ -97,6 +106,7 @@ def build_report(state: CaseState):
 
 if __name__ == "__main__":
     import sys
+
     from cardiodesk.prompts.schemas import MessageAnalysis
 
     print("--- free checks ---")
@@ -115,11 +125,12 @@ if __name__ == "__main__":
     v1_keys = {"message", "patient_name", "topic", "intent", "urgency", "red_flags", "summary", "is_emergency",
                "safety", "path", "query", "filter_used", "sources", "draft_reply", "needs_review", "review_decision"}
     print("ok  " if set(report) == v1_keys else "FAIL", f"report keys match v1 ({len(report)})")
-    
+
     print("\n--- nurse_review (free, tiny graph) ---")
-    from langgraph.graph import StateGraph, START, END
     from langgraph.checkpoint.memory import InMemorySaver
+    from langgraph.graph import END, START, StateGraph
     from langgraph.types import Command
+
     from cardiodesk.graph.storage import serde
 
     mini = StateGraph(CaseState)
