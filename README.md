@@ -361,6 +361,7 @@ cardiodesk-patient-message-assistant/
 ├── README.md
 ├── requirements.txt        # Exact versions of every installed package
 ├── pyproject.toml          # Package settings: name, dependencies, pytest and ruff config
+├── .github/workflows/ci.yml # CI: lint, format check and offline tests on every pull request
 ├── config.yaml             # Models, store, chunk size, search counts, agent rounds, database and eval paths
 ├── .env                    # Not committed: OPENAI_API_KEY, USER_AGENT
 │
@@ -488,6 +489,16 @@ python -m pytest -m "not llm"
 ```
 
 Tests that call the model can be marked `@pytest.mark.llm`; `python -m pytest` then runs them as well.
+
+Before you push, run the same checks CI runs. `ruff format .` fixes the layout for you; `ruff check --fix .` fixes what it safely can:
+
+```bash
+ruff format .
+ruff check .
+python -m pytest -m "not llm"
+```
+
+GitHub Actions runs these three checks on every pull request and every push to `main` (see `.github/workflows/ci.yml`). A green tick on the pull request means they all passed.
 
 Each file can also be run on its own (`python -m cardiodesk.safety.safety`, `python -m cardiodesk.prompts.schemas`, `python -m cardiodesk.prompts.prompt_templates`, `python -m cardiodesk.pipeline.chains`, `python -m cardiodesk.agents.tools`, `python -m cardiodesk.agents.agent`) to run its checks.
 
