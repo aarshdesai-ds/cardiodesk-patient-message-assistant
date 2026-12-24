@@ -1,11 +1,11 @@
 from langgraph.checkpoint.sqlite import SqliteSaver
 import sqlite3
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
-from src.utils.config import config
+from cardiodesk.utils.config import config
 
 DB_PATH = config["storage"]["db_path"]
 
-serde = JsonPlusSerializer(allowed_msgpack_modules=[("src.prompts.schemas", "MessageAnalysis")])
+serde = JsonPlusSerializer(allowed_msgpack_modules=[("cardiodesk.prompts.schemas", "MessageAnalysis")])
 
 conn = sqlite3.connect(DB_PATH, check_same_thread=False)
 

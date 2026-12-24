@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cardiodesk"
+version = "0.1.0"
+description = "A patient-message triage assistant for a heart clinic, built with LangChain and LangGraph, with enforced nurse review"
+readme = "README.md"
+requires-python = ">=3.10"
+# The packages the code imports. requirements.txt keeps the exact versions of everything installed.
+dependencies = [
+    "beautifulsoup4",
+    "chromadb",
+    "fastapi",
+    "httpx",
+    "langchain-chroma",
+    "langchain-community",
+    "langchain-core",
+    "langchain-openai",
+    "langchain-text-splitters",
+    "langgraph",
+    "langgraph-checkpoint-sqlite",
+    "pydantic",
+    "python-dotenv",
+    "pyyaml",
+    "requests",
+    "streamlit",
+    "uvicorn",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "ruff",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "llm: calls the OpenAI API (needs OPENAI_API_KEY, costs money). Skip with: pytest -m \"not llm\"",
+]

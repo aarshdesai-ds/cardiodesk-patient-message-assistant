@@ -1,7 +1,7 @@
 from langgraph.graph import StateGraph, START, END
-from src.graph.graph_state import CaseState
-from src.graph.storage import checkpointer
-from src.graph.graph_nodes import analyze, summarize, emergency_reply, medication_reply, info_reply, symptom_reply, retrieve, build_report, check_safety_node, nurse_review
+from cardiodesk.graph.graph_state import CaseState
+from cardiodesk.graph.storage import checkpointer
+from cardiodesk.graph.graph_nodes import analyze, summarize, emergency_reply, medication_reply, info_reply, symptom_reply, retrieve, build_report, check_safety_node, nurse_review
 
 def route_by_safety(state: CaseState):
     if state['safety']['is_emergency']:
@@ -62,7 +62,7 @@ workflow = build_graph(checkpointer=checkpointer)
 
 if __name__ == "__main__":
     import sys
-    from src.prompts.schemas import MessageAnalysis
+    from cardiodesk.prompts.schemas import MessageAnalysis
 
     print("--- nodes (free) ---")
     print(sorted(workflow.get_graph().nodes))
@@ -93,7 +93,7 @@ if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "run":
         from uuid import uuid4
         from langgraph.types import Command
-        from src.graph.storage import config_for
+        from cardiodesk.graph.storage import config_for
 
         print("\n--- Raj (must not pause) and Meera (must pause), uses the model ---")
         for message in ["My BP is 190/125 and I have a pounding headache. - Raj",

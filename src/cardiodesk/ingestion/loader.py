@@ -5,7 +5,7 @@ import bs4
 from langchain_community.document_loaders import WebBaseLoader, DirectoryLoader, TextLoader
 from langchain_text_splitters import MarkdownHeaderTextSplitter
 import os
-from src.utils.config import config
+from cardiodesk.utils.config import config
 
 # Target MedlinePlus high blood pressure URL
 

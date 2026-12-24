@@ -1,8 +1,8 @@
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_core.documents import Document 
 import os
-from src.ingestion.loader import SOURCES, clean_text
-from src.utils.config import config
+from cardiodesk.ingestion.loader import SOURCES, clean_text
+from cardiodesk.utils.config import config
 
 def split_by_headings(doc):
     topic = SOURCES[doc.metadata['source']]

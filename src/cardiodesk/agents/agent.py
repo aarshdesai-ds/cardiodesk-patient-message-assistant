@@ -1,7 +1,7 @@
 from langchain_core.messages import SystemMessage, HumanMessage, AIMessage, ToolMessage
-from src.agents.tools import search_kb, tools, SEARCH_NOTE
-from src.llm.llm_client import model
-from src.utils.config import config
+from cardiodesk.agents.tools import search_kb, tools, SEARCH_NOTE
+from cardiodesk.llm.llm_client import model
+from cardiodesk.utils.config import config
 
 model_with_tools = model.bind_tools(tools)
 

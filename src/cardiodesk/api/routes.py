@@ -1,12 +1,12 @@
 from fastapi import FastAPI, HTTPException
-from src.pipeline.chains import triage_chain
-from src.retrieval.retriever import store
-from src.graph.cardio_graph import workflow
+from cardiodesk.pipeline.chains import triage_chain
+from cardiodesk.retrieval.retriever import store
+from cardiodesk.graph.cardio_graph import workflow
 from langgraph.types import Command
-from src.agents.agent import ask
+from cardiodesk.agents.agent import ask
 from uuid import uuid4
-from src.graph.storage import config_for
-from src.graph.graph_nodes import make_review_payload
+from cardiodesk.graph.storage import config_for
+from cardiodesk.graph.graph_nodes import make_review_payload
 from pydantic import BaseModel, Field
 from typing import Literal
 

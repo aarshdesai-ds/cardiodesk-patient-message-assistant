@@ -1,8 +1,8 @@
 import json
 import csv
 import re
-from src.agents.agent import ask
-from src.utils.config import config
+from cardiodesk.agents.agent import ask
+from cardiodesk.utils.config import config
 from collections import Counter
 
 DOSE_PATTERN = re.compile(

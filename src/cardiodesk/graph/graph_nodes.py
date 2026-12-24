@@ -1,9 +1,9 @@
-from src.pipeline.chains import analysis_chain, summary_chain, symptom_chain, info_chain, medication_chain, build_query
-from src.retrieval.retriever import store, docs_to_context, docs_to_sources
-from src.utils.config import config as app_config
-from src.graph.graph_state import CaseState
+from cardiodesk.pipeline.chains import analysis_chain, summary_chain, symptom_chain, info_chain, medication_chain, build_query
+from cardiodesk.retrieval.retriever import store, docs_to_context, docs_to_sources
+from cardiodesk.utils.config import config as app_config
+from cardiodesk.graph.graph_state import CaseState
 from langgraph.types import interrupt
-from src.safety.safety import check_safety, EMERGENCY_MESSAGE
+from cardiodesk.safety.safety import check_safety, EMERGENCY_MESSAGE
 
 def analyze(state: CaseState):
     message = state['message']
@@ -97,7 +97,7 @@ def build_report(state: CaseState):
 
 if __name__ == "__main__":
     import sys
-    from src.prompts.schemas import MessageAnalysis
+    from cardiodesk.prompts.schemas import MessageAnalysis
 
     print("--- free checks ---")
     fake = MessageAnalysis(topic="blood pressure", intent="symptom_report", red_flags=["pounding headache"],
@@ -120,7 +120,7 @@ if __name__ == "__main__":
     from langgraph.graph import StateGraph, START, END
     from langgraph.checkpoint.memory import InMemorySaver
     from langgraph.types import Command
-    from src.graph.storage import serde
+    from cardiodesk.graph.storage import serde
 
     mini = StateGraph(CaseState)
     mini.add_node("nurse_review", nurse_review)

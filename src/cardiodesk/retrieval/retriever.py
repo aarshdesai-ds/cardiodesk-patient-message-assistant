@@ -1,7 +1,7 @@
 from langchain_openai import OpenAIEmbeddings
 from langchain_chroma import Chroma
 from dotenv import load_dotenv
-from src.utils.config import config
+from cardiodesk.utils.config import config
 
 load_dotenv()
 

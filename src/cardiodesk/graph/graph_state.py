@@ -1,5 +1,5 @@
 from typing import TypedDict, Literal
-from src.prompts.schemas import MessageAnalysis
+from cardiodesk.prompts.schemas import MessageAnalysis
 
 class CaseState(TypedDict):
     message: str

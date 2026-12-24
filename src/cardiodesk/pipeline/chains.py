@@ -2,14 +2,14 @@ from langchain_core.output_parsers import StrOutputParser
 from langchain_core.messages import HumanMessage, AIMessage
 from dotenv import load_dotenv
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
-from src.safety.safety import check_safety, EMERGENCY_MESSAGE
+from cardiodesk.safety.safety import check_safety, EMERGENCY_MESSAGE
 from langchain_chroma import Chroma
-from src.prompts.schemas import MessageAnalysis
-from src.prompts.prompt_templates import analysis_prompt, summary_prompt, medication_prompt, symptom_prompt, info_prompt, followup_prompt
+from cardiodesk.prompts.schemas import MessageAnalysis
+from cardiodesk.prompts.prompt_templates import analysis_prompt, summary_prompt, medication_prompt, symptom_prompt, info_prompt, followup_prompt
 from langchain_core.runnables import RunnableLambda, RunnableParallel, RunnablePassthrough, RunnableBranch
-from src.llm.llm_client import model
-from src.retrieval.retriever import store, docs_to_context, docs_to_sources
-from src.utils.config import config
+from cardiodesk.llm.llm_client import model
+from cardiodesk.retrieval.retriever import store, docs_to_context, docs_to_sources
+from cardiodesk.utils.config import config
 
 load_dotenv()
 

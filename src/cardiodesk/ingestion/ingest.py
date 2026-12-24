@@ -1,9 +1,9 @@
 from dotenv import load_dotenv
 load_dotenv()
 
-from src.ingestion.loader import load_education_pages, load_clinic_docs
-from src.chunking.chunker import split_by_headings, split_long_sections, add_chunk_header
-from src.vectordb.vector_store import make_ids, build_store
+from cardiodesk.ingestion.loader import load_education_pages, load_clinic_docs
+from cardiodesk.chunking.chunker import split_by_headings, split_long_sections, add_chunk_header
+from cardiodesk.vectordb.vector_store import make_ids, build_store
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 import json
 import csv
 from review_case import run
-from src.utils.config import config
+from cardiodesk.utils.config import config
 from collections import Counter
 
 rows = []

@@ -1,6 +1,6 @@
 from langchain_chroma import Chroma
 from langchain_openai import OpenAIEmbeddings
-from src.utils.config import config
+from cardiodesk.utils.config import config
 
 def make_ids(chunks):
     counters = {}
