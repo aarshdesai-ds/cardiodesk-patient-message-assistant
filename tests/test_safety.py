@@ -4,6 +4,7 @@ The expected values are what the code returns today. The crisis limits and the
 choice of "or" over "and" are described in the README and have not been
 reviewed by a clinician; these tests only keep them from changing by accident.
 """
+
 from types import SimpleNamespace
 
 import pytest

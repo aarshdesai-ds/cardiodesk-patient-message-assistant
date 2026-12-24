@@ -31,15 +31,20 @@ if __name__ == "__main__":
     print("Total in store:   ", len(store.get()["ids"]))
 
     # Is the blood pressure table in one piece?
-    whole = [c for c in education
-             if "Hypertensive Crisis" in c.page_content and "Higher than 120" in c.page_content]
+    whole = [
+        c
+        for c in education
+        if "Hypertensive Crisis" in c.page_content and "Higher than 120" in c.page_content
+    ]
     print("\nBlood pressure table in one chunk:", len(whole) == 1)
     if whole:
         print(whole[0].metadata["chunk_id"], "|", len(whole[0].page_content), "characters")
 
     print("\n--- Clinic chunks ---")
     for chunk in clinic:
-        print(f"  {chunk.metadata['chunk_id']} | {chunk.metadata['topic']} | {chunk.metadata['section']}")
+        print(
+            f"  {chunk.metadata['chunk_id']} | {chunk.metadata['topic']} | {chunk.metadata['section']}"
+        )
 
     print("\n--- Sample education chunk ---")
     print(education[20].metadata)
@@ -58,4 +63,6 @@ if __name__ == "__main__":
     for query, filt in searches:
         print(f"\n--- Search: {query} | filter: {filt} ---")
         for doc in store.similarity_search(query, k=3, filter=filt):
-            print(f"  {doc.metadata['doc_type']} | {doc.metadata['topic']} | {doc.metadata['section']}")
+            print(
+                f"  {doc.metadata['doc_type']} | {doc.metadata['topic']} | {doc.metadata['section']}"
+            )

@@ -35,122 +35,159 @@ medication_chain = medication_prompt | model | parser
 
 info_chain = info_prompt | model | parser
 
-analyze_step = RunnableParallel({
-    "message": RunnableLambda(lambda x: x['message']),
-    "analysis": analysis_chain,
-    "summary": summary_chain
-})
+analyze_step = RunnableParallel(
+    {
+        "message": RunnableLambda(lambda x: x["message"]),
+        "analysis": analysis_chain,
+        "summary": summary_chain,
+    }
+)
+
 
 def add_safety(x):
-    safety = check_safety(x['message'], x['analysis'])
-    return {**x, "safety" : safety}
+    safety = check_safety(x["message"], x["analysis"])
+    return {**x, "safety": safety}
+
 
 safety_step = RunnableLambda(add_safety)
 
+
 def is_emergency(x):
-    return x['safety']['is_emergency']
+    return x["safety"]["is_emergency"]
+
 
 def emergency_response(x):
-    return {"reply": EMERGENCY_MESSAGE,
-            "sources": [],
-            "path":"emergency",
-            "query": "",
-            "filter_used":"none"}
+    return {
+        "reply": EMERGENCY_MESSAGE,
+        "sources": [],
+        "path": "emergency",
+        "query": "",
+        "filter_used": "none",
+    }
+
 
 emergency_path = RunnableLambda(emergency_response)
 
+
 def build_query(x):
-    topic = x['analysis'].topic
-    summary = x['summary']
+    topic = x["analysis"].topic
+    summary = x["summary"]
     return f"{topic}. {summary}"
 
 
 def retrieve(x):
     query = build_query(x)
-    intent = x['analysis'].intent
+    intent = x["analysis"].intent
     if intent == "admin_request":
-        docs = store.similarity_search(query = query , k = config["retrieval"]["k_single"], filter={"doc_type":"clinic_policy"})
+        docs = store.similarity_search(
+            query=query, k=config["retrieval"]["k_single"], filter={"doc_type": "clinic_policy"}
+        )
         filter_used = "clinic_policy"
     elif intent == "education_question":
-        docs = store.similarity_search(query=query, k = config["retrieval"]["k_single"], filter= {"doc_type":"education"})
+        docs = store.similarity_search(
+            query=query, k=config["retrieval"]["k_single"], filter={"doc_type": "education"}
+        )
         filter_used = "education"
     else:
-        docs = store.similarity_search(query = query, k = config["retrieval"]["k_education_mixed"], filter = {"doc_type":"education"}) + store.similarity_search(query = query, k=config["retrieval"]["k_clinic_mixed"], filter={"doc_type":"clinic_policy"})
+        docs = store.similarity_search(
+            query=query,
+            k=config["retrieval"]["k_education_mixed"],
+            filter={"doc_type": "education"},
+        ) + store.similarity_search(
+            query=query,
+            k=config["retrieval"]["k_clinic_mixed"],
+            filter={"doc_type": "clinic_policy"},
+        )
         filter_used = "education + clinic_policy"
     context = docs_to_context(docs)
     sources = docs_to_sources(docs)
-    return {**x, "query":query, "filter_used":filter_used, "context":context, "sources":sources}
+    return {**x, "query": query, "filter_used": filter_used, "context": context, "sources": sources}
+
 
 retrieve_step = RunnableLambda(retrieve)
 
-draft_step = RunnableParallel({
-    "info": RunnablePassthrough(),
-    "reply": RunnableBranch(
-        (lambda x: x['analysis'].intent == "symptom_report", symptom_chain),
-        (lambda x: x['analysis'].intent == "medication_question", medication_chain),
-        info_chain
-    )
-})
+draft_step = RunnableParallel(
+    {
+        "info": RunnablePassthrough(),
+        "reply": RunnableBranch(
+            (lambda x: x["analysis"].intent == "symptom_report", symptom_chain),
+            (lambda x: x["analysis"].intent == "medication_question", medication_chain),
+            info_chain,
+        ),
+    }
+)
+
 
 def shape_response(x):
-    reply = x['reply']
-    sources = x['info']['sources']
-    intent = x['info']['analysis'].intent
+    reply = x["reply"]
+    sources = x["info"]["sources"]
+    intent = x["info"]["analysis"].intent
     if intent == "symptom_report":
         path = "symptom_reply"
     elif intent == "medication_question":
         path = "medication_reply"
     else:
         path = "info_reply"
-    query = x['info']['query']
-    filter_used = x['info']['filter_used']
+    query = x["info"]["query"]
+    filter_used = x["info"]["filter_used"]
 
-    return {"reply" : reply, "sources":sources, "path": path, "query": query, "filter_used":filter_used}
+    return {
+        "reply": reply,
+        "sources": sources,
+        "path": path,
+        "query": query,
+        "filter_used": filter_used,
+    }
+
 
 normal_path = retrieve_step | draft_step | RunnableLambda(shape_response)
 
-response_step = RunnableParallel({"data": RunnablePassthrough(),
-                                  "response" : RunnableBranch(
-    (lambda x: is_emergency(x), emergency_path),
-    normal_path
+response_step = RunnableParallel(
+    {
+        "data": RunnablePassthrough(),
+        "response": RunnableBranch((lambda x: is_emergency(x), emergency_path), normal_path),
+    }
 )
-})
+
 
 def build_report(x):
-    data = x['data']
-    analysis = data['analysis']
-    response = x['response']
+    data = x["data"]
+    analysis = data["analysis"]
+    response = x["response"]
 
-    message = data['message']
+    message = data["message"]
     patient_name = analysis.patient_name
     topic = analysis.topic
     intent = analysis.intent
     urgency = analysis.urgency
     red_flags = analysis.red_flags
-    summary = data['summary']
-    safety = data['safety']
-    path = response['path']
-    query = response['query']
-    filter_used = response['filter_used']
-    sources = response['sources']
-    draft_reply = response['reply']
+    summary = data["summary"]
+    safety = data["safety"]
+    path = response["path"]
+    query = response["query"]
+    filter_used = response["filter_used"]
+    sources = response["sources"]
+    draft_reply = response["reply"]
     needs_review = True
 
-    return {"message": message,
-            "patient_name": patient_name,
-            "topic": topic,
-            "intent":intent,
-            "urgency": urgency,
-            "red_flags": red_flags,
-            "summary": summary,
-            "is_emergency": data['safety']['is_emergency'],
-            "safety": safety,
-            "path": path,
-            "query": query,
-            "filter_used": filter_used,
-            "sources": sources,
-            "draft_reply": draft_reply,
-            "needs_review": needs_review}
+    return {
+        "message": message,
+        "patient_name": patient_name,
+        "topic": topic,
+        "intent": intent,
+        "urgency": urgency,
+        "red_flags": red_flags,
+        "summary": summary,
+        "is_emergency": data["safety"]["is_emergency"],
+        "safety": safety,
+        "path": path,
+        "query": query,
+        "filter_used": filter_used,
+        "sources": sources,
+        "draft_reply": draft_reply,
+        "needs_review": needs_review,
+    }
+
 
 report_step = RunnableLambda(build_report)
 

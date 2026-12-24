@@ -5,4 +5,4 @@ from cardiodesk.utils.config import config
 
 load_dotenv()
 
-model = ChatOpenAI(model = config["llm"]["model"], temperature=config["llm"]["temperature"])
+model = ChatOpenAI(model=config["llm"]["model"], temperature=config["llm"]["temperature"])

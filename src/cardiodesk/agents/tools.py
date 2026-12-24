@@ -12,30 +12,51 @@ from cardiodesk.safety.safety import (
 )
 from cardiodesk.utils.config import config
 
-SEARCH_NOTE = ("Note: these are the closest passages by meaning. They may not answer the question. "
-               "Use only what the passages actually say, and if they do not cover the question, say so.")
+SEARCH_NOTE = (
+    "Note: these are the closest passages by meaning. They may not answer the question. "
+    "Use only what the passages actually say, and if they do not cover the question, say so."
+)
 
-BP_BASIS = ("Basis: the category table on the MedlinePlus high blood pressure page; "
-            "crisis limits are set in the clinic's safety rules.")
+BP_BASIS = (
+    "Basis: the category table on the MedlinePlus high blood pressure page; "
+    "crisis limits are set in the clinic's safety rules."
+)
 
-RED_FLAG_BASIS = ("Basis: the clinic's fixed emergency phrase list in the safety rules. "
-                  "This is not a knowledge base document.")
+RED_FLAG_BASIS = (
+    "Basis: the clinic's fixed emergency phrase list in the safety rules. "
+    "This is not a knowledge base document."
+)
 
 
-def search_kb(query, doc_type = "both"):
+def search_kb(query, doc_type="both"):
     if doc_type == "clinic_policy":
-        docs = store.similarity_search(query = query, k = config["retrieval"]["k_single"], filter= {"doc_type": "clinic_policy"})
+        docs = store.similarity_search(
+            query=query, k=config["retrieval"]["k_single"], filter={"doc_type": "clinic_policy"}
+        )
     elif doc_type == "education":
-        docs = store.similarity_search(query = query, k = config["retrieval"]["k_single"], filter= {"doc_type": "education"})
+        docs = store.similarity_search(
+            query=query, k=config["retrieval"]["k_single"], filter={"doc_type": "education"}
+        )
     else:
-        docs = store.similarity_search(query = query, k = config["retrieval"]["k_education_mixed"], filter = {"doc_type":"education"}) + store.similarity_search(query = query, k=config["retrieval"]["k_clinic_mixed"], filter={"doc_type":"clinic_policy"})
+        docs = store.similarity_search(
+            query=query,
+            k=config["retrieval"]["k_education_mixed"],
+            filter={"doc_type": "education"},
+        ) + store.similarity_search(
+            query=query,
+            k=config["retrieval"]["k_clinic_mixed"],
+            filter={"doc_type": "clinic_policy"},
+        )
 
     context = docs_to_context(docs)
     sources = docs_to_sources(docs)
     return context, sources
 
+
 @tool
-def search_knowledge_base(query: str, doc_type: Literal['education',"clinic_policy","both"] = "both") -> str:
+def search_knowledge_base(
+    query: str, doc_type: Literal["education", "clinic_policy", "both"] = "both"
+) -> str:
     """
     Searches the clinic's knowledge base and returns the nearest passages, each starting with its source and section.
     Use this for any question about heart conditions, symptoms, medicines, or clinic rules. Answer only from what it returns.
@@ -53,6 +74,7 @@ def search_knowledge_base(query: str, doc_type: Literal['education',"clinic_poli
         return "No matching passages were found."
     return context + "\n\n" + SEARCH_NOTE
 
+
 @tool
 def classify_bp(systolic: int, diastolic: int) -> str:
     """
@@ -64,11 +86,14 @@ def classify_bp(systolic: int, diastolic: int) -> str:
     """
     if not is_plausible_reading(systolic, diastolic):
         return f"{systolic}/{diastolic} is not a valid blood pressure reading."
-    category = classify_blood_pressure(systolic,diastolic)
+    category = classify_blood_pressure(systolic, diastolic)
     if systolic > CRISIS_SYSTOLIC or diastolic > CRISIS_DIASTOLIC:
         return f"{systolic}/{diastolic}: {category}. ABOVE a crisis limit (systolic above {CRISIS_SYSTOLIC} or diastolic above {CRISIS_DIASTOLIC}): flagged for urgent review.\n{BP_BASIS}"
     else:
-        return f"{systolic}/{diastolic}: {category}. Not above the clinic's crisis limits.\n{BP_BASIS}"
+        return (
+            f"{systolic}/{diastolic}: {category}. Not above the clinic's crisis limits.\n{BP_BASIS}"
+        )
+
 
 @tool
 def check_red_flags(text: str) -> str:
@@ -100,7 +125,11 @@ if __name__ == "__main__":
     print(sources)
 
     print("\n--- search_knowledge_base ---")
-    print(search_knowledge_base.invoke({"query": "symptoms of heart failure", "doc_type": "education"})[:400])
+    print(
+        search_knowledge_base.invoke(
+            {"query": "symptoms of heart failure", "doc_type": "education"}
+        )[:400]
+    )
     print("...")
     print(search_knowledge_base.invoke({"query": "tired with AFib"})[-500:])
 

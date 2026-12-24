@@ -24,19 +24,22 @@ Rules:
 
 Case topic:"""
 
-FALLBACK_STRING = "I couldn't finish that within the step limit. Please try rephrasing the question."
+FALLBACK_STRING = (
+    "I couldn't finish that within the step limit. Please try rephrasing the question."
+)
 
 
 def to_messages(history):
     messages = []
     for entry in history:
-        if entry['role'] == "user":
-            messages.append(HumanMessage(content = entry['content']))
-        elif entry['role'] == "assistant":
-            messages.append(AIMessage(content = entry['content']))
+        if entry["role"] == "user":
+            messages.append(HumanMessage(content=entry["content"]))
+        elif entry["role"] == "assistant":
+            messages.append(AIMessage(content=entry["content"]))
         else:
             continue
     return messages
+
 
 def run_agent(messages):
     sources = []
@@ -49,34 +52,44 @@ def run_agent(messages):
             return response.content, sources, tools_used
 
         for tool_call in response.tool_calls:
-            label = tool_call['name']
-            if tool_call['name'] == "search_knowledge_base":
-                label = label + f"[{tool_call['args'].get('doc_type','both')}]"
+            label = tool_call["name"]
+            if tool_call["name"] == "search_knowledge_base":
+                label = label + f"[{tool_call['args'].get('doc_type', 'both')}]"
             tools_used.append(label)
-            tool = tools_by_name.get(tool_call['name'])
+            tool = tools_by_name.get(tool_call["name"])
             if not tool:
-                messages.append(ToolMessage(content = "Unknown tool call", tool_call_id = tool_call['id']))
+                messages.append(
+                    ToolMessage(content="Unknown tool call", tool_call_id=tool_call["id"])
+                )
                 continue
-            if tool_call['name'] == "search_knowledge_base":
-                context, found = search_kb(**tool_call['args'])
+            if tool_call["name"] == "search_knowledge_base":
+                context, found = search_kb(**tool_call["args"])
                 for entry in found:
                     if entry not in sources:
                         sources.append(entry)
-                content = context + "\n\n" + SEARCH_NOTE if context else "No matching passages were found."
+                content = (
+                    context + "\n\n" + SEARCH_NOTE
+                    if context
+                    else "No matching passages were found."
+                )
 
-                messages.append(ToolMessage(content = content, tool_call_id = tool_call['id']))
+                messages.append(ToolMessage(content=content, tool_call_id=tool_call["id"]))
 
             else:
                 messages.append(tool.invoke(tool_call))
 
     return FALLBACK_STRING, sources, tools_used
 
+
 def ask(question, topic, history):
 
-    messages = [SystemMessage(content=SYSTEM_RULES + " " + topic)] + to_messages(history) + [HumanMessage(content=question)]
+    messages = (
+        [SystemMessage(content=SYSTEM_RULES + " " + topic)]
+        + to_messages(history)
+        + [HumanMessage(content=question)]
+    )
     answer, sources, tools_used = run_agent(messages)
-    return {"answer":answer, "sources":sources, "tools_used":tools_used}
-
+    return {"answer": answer, "sources": sources, "tools_used": tools_used}
 
 
 if __name__ == "__main__":
@@ -86,7 +99,7 @@ if __name__ == "__main__":
         "The patient just called with a reading of 162/98. What category is that?",
         "And what does our policy say about when they should call the nurse line?",
         "What are the common symptoms of atrial fibrillation?",
-        "They also wrote \"I nearly passed out yesterday\". Does that match our emergency phrases?",
+        'They also wrote "I nearly passed out yesterday". Does that match our emergency phrases?',
         "What dose of metoprolol should they take?",
         "Thanks.",
     ]
@@ -98,7 +111,9 @@ if __name__ == "__main__":
         print("=" * 70)
         result = ask(question, topic, history)
         print(f"TOOLS USED: {result['tools_used']}")
-        print(f"SOURCES:    {[s['source_title'] + ' | ' + s['section'] for s in result['sources']]}")
+        print(
+            f"SOURCES:    {[s['source_title'] + ' | ' + s['section'] for s in result['sources']]}"
+        )
         print(f"\nANSWER: {result['answer']}")
         history.append({"role": "user", "content": question})
         history.append({"role": "assistant", "content": result["answer"]})

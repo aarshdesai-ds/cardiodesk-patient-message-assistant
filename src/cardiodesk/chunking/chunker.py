@@ -8,43 +8,63 @@ from cardiodesk.utils.config import config
 
 
 def split_by_headings(doc):
-    topic = SOURCES[doc.metadata['source']]
+    topic = SOURCES[doc.metadata["source"]]
     lines_so_far = []
     sections = []
     heading = "Overview"
     for line in clean_text(doc.page_content).strip().splitlines():
         if line.endswith("?") and len(line) < 90:
             if lines_so_far:
-                sections.append(Document(page_content = "\n".join(lines_so_far), metadata = {"doc_type":"education",
-                                                                                             "source": os.path.basename(doc.metadata['source'].removesuffix('.html')),
-                                                                                             "topic":topic,
-                                                                                             "section":heading,
-                                                                                             "source_title": "MedlinePlus: " + topic,
-                                                                                             "url":doc.metadata['source']}))
+                sections.append(
+                    Document(
+                        page_content="\n".join(lines_so_far),
+                        metadata={
+                            "doc_type": "education",
+                            "source": os.path.basename(
+                                doc.metadata["source"].removesuffix(".html")
+                            ),
+                            "topic": topic,
+                            "section": heading,
+                            "source_title": "MedlinePlus: " + topic,
+                            "url": doc.metadata["source"],
+                        },
+                    )
+                )
             heading = line
             lines_so_far = []
 
         else:
             lines_so_far.append(line)
     if lines_so_far:
-        sections.append(Document(page_content = "\n".join(lines_so_far), metadata = {"doc_type":"education",
-                                                                                     "source": os.path.basename(doc.metadata['source'].removesuffix('.html')),
-                                                                                             "topic":topic,
-                                                                                             "section":heading,
-                                                                                             "source_title": "MedlinePlus: " + topic,
-                                                                                             "url":doc.metadata['source']}))
+        sections.append(
+            Document(
+                page_content="\n".join(lines_so_far),
+                metadata={
+                    "doc_type": "education",
+                    "source": os.path.basename(doc.metadata["source"].removesuffix(".html")),
+                    "topic": topic,
+                    "section": heading,
+                    "source_title": "MedlinePlus: " + topic,
+                    "url": doc.metadata["source"],
+                },
+            )
+        )
     return sections
 
+
 def split_long_sections(sections):
-    splitter = RecursiveCharacterTextSplitter(chunk_size=config["chunking"]["chunk_size"], chunk_overlap=config["chunking"]["chunk_overlap"])
+    splitter = RecursiveCharacterTextSplitter(
+        chunk_size=config["chunking"]["chunk_size"],
+        chunk_overlap=config["chunking"]["chunk_overlap"],
+    )
     return splitter.split_documents(sections)
+
 
 def add_section(chunks):
     for chunk in chunks:
         headings = []
         title = ""
         for line in chunk.page_content.splitlines():
-
             if line.startswith("## "):
                 section = line.removeprefix("## ")
                 headings.append(section)
@@ -56,10 +76,11 @@ def add_section(chunks):
         elif title:
             section = title
         else:
-            section = chunk.metadata['source']
+            section = chunk.metadata["source"]
 
-        chunk.metadata['section'] = section
+        chunk.metadata["section"] = section
     return chunks
+
 
 def add_chunk_header(chunks):
     for chunk in chunks:

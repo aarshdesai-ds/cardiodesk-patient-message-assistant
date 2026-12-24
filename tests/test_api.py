@@ -1,4 +1,5 @@
 """Offline tests for the FastAPI service: no request here reaches the model."""
+
 from fastapi.testclient import TestClient
 
 from cardiodesk.api.routes import app
@@ -22,4 +23,11 @@ def test_missing_case_returns_404():
 
 def test_routes():
     paths = {route.path for route in app.routes}
-    assert {"/health", "/triage", "/followup", "/cases", "/cases/{case_id}", "/cases/{case_id}/review"} <= paths
+    assert {
+        "/health",
+        "/triage",
+        "/followup",
+        "/cases",
+        "/cases/{case_id}",
+        "/cases/{case_id}/review",
+    } <= paths

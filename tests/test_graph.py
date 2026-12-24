@@ -1,4 +1,5 @@
 """Offline tests for routing, the nurse-review payload and saved cases. No model calls."""
+
 from types import SimpleNamespace
 
 import pytest
@@ -49,7 +50,11 @@ def test_saved_analysis_loads_back_as_message_analysis():
     # If the allow-list in storage.py names the wrong module, LangGraph returns a
     # plain dict here instead of raising an error, and saved cases cannot resume.
     analysis = MessageAnalysis(
-        topic="blood pressure", intent="symptom_report", red_flags=[], urgency="routine", patient_name="Ann"
+        topic="blood pressure",
+        intent="symptom_report",
+        red_flags=[],
+        urgency="routine",
+        patient_name="Ann",
     )
     loaded = serde.loads_typed(serde.dumps_typed(analysis))
     assert isinstance(loaded, MessageAnalysis)

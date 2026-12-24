@@ -13,29 +13,28 @@ from cardiodesk.utils.config import config
 # Target MedlinePlus high blood pressure URL
 
 
-SOURCES= {"https://medlineplus.gov/highbloodpressure.html" : "High blood pressure",
-"https://medlineplus.gov/heartfailure.html" : "Heart failure",
-"https://medlineplus.gov/atrialfibrillation.html" : "Atrial fibrillation",
-"https://medlineplus.gov/heartattack.html" : "Heart attack",
-"https://medlineplus.gov/cholesterol.html": "Cholesterol",
-"https://medlineplus.gov/angina.html": "Angina",
-"https://medlineplus.gov/heartvalvediseases.html" : "Heart valve diseases",
-"https://medlineplus.gov/bloodthinners.html": "Blood thinners"}
+SOURCES = {
+    "https://medlineplus.gov/highbloodpressure.html": "High blood pressure",
+    "https://medlineplus.gov/heartfailure.html": "Heart failure",
+    "https://medlineplus.gov/atrialfibrillation.html": "Atrial fibrillation",
+    "https://medlineplus.gov/heartattack.html": "Heart attack",
+    "https://medlineplus.gov/cholesterol.html": "Cholesterol",
+    "https://medlineplus.gov/angina.html": "Angina",
+    "https://medlineplus.gov/heartvalvediseases.html": "Heart valve diseases",
+    "https://medlineplus.gov/bloodthinners.html": "Blood thinners",
+}
 
 
 def load_education_pages():
     # Filter to only grab the core health topic content
     loader = WebBaseLoader(
-    web_paths=list(SOURCES.keys()),
-    bs_kwargs={
-        "parse_only": bs4.SoupStrainer(id="topic-summary")
-    },
-    bs_get_text_kwargs={
-        "separator": "\n",
-        "strip": True
-    })
+        web_paths=list(SOURCES.keys()),
+        bs_kwargs={"parse_only": bs4.SoupStrainer(id="topic-summary")},
+        bs_get_text_kwargs={"separator": "\n", "strip": True},
+    )
     docs = loader.load()
     return docs
+
 
 def clean_text(text):
     cleaned = []
@@ -55,19 +54,25 @@ def clean_text(text):
             cleaned.append(line)
     return "\n".join(cleaned)
 
+
 def load_clinic_docs():
-    loader = DirectoryLoader(path=config["data"]["clinic_folder"], glob="*.md", loader_cls=TextLoader, loader_kwargs={"encoding": "utf-8"})
+    loader = DirectoryLoader(
+        path=config["data"]["clinic_folder"],
+        glob="*.md",
+        loader_cls=TextLoader,
+        loader_kwargs={"encoding": "utf-8"},
+    )
     docs = loader.load()
 
     splitter = MarkdownHeaderTextSplitter(headers_to_split_on=[("#", "topic"), ("##", "section")])
 
     chunks = []
     for doc in docs:
-        source = os.path.basename(doc.metadata['source']).removesuffix(".md")
+        source = os.path.basename(doc.metadata["source"]).removesuffix(".md")
         for chunk in splitter.split_text(doc.page_content):
-            chunk.metadata['doc_type'] = "clinic_policy"
-            chunk.metadata['source'] = source
-            chunk.metadata['source_title'] = "Riverbend Heart Clinic: " + chunk.metadata['topic']
-            chunk.metadata['url'] = ""
+            chunk.metadata["doc_type"] = "clinic_policy"
+            chunk.metadata["source"] = source
+            chunk.metadata["source_title"] = "Riverbend Heart Clinic: " + chunk.metadata["topic"]
+            chunk.metadata["url"] = ""
             chunks.append(chunk)
     return chunks

@@ -5,6 +5,7 @@ This page talks to the CardioDesk API over HTTP. It does not import src/cardiode
 Run the API first:   uvicorn cardiodesk.api.routes:app --reload
 Then this page:      streamlit run app.py
 """
+
 import os
 
 import requests
@@ -163,7 +164,9 @@ if report:
         if safety["matched_phrases"]:
             reasons.append("matched phrases: " + ", ".join(safety["matched_phrases"]))
         if safety.get("bp_readings"):
-            reasons.append("blood pressure reading above a crisis limit: " + ", ".join(safety["bp_readings"]))
+            reasons.append(
+                "blood pressure reading above a crisis limit: " + ", ".join(safety["bp_readings"])
+            )
         if safety["model_urgency"] == "emergency":
             reasons.append("the model rated it an emergency")
         st.error("EMERGENCY - act on this message now. Flagged because " + "; ".join(reasons) + ".")
@@ -194,8 +197,12 @@ if report:
         st.markdown(f"**Knowledge base searched:** {report['filter_used']}")
         st.markdown(f"**Search text:** {report['query'] or 'none'}")
         st.markdown(f"**Safety check triggered by:** {safety['triggered_by']}")
-        st.markdown(f"**Phrases matched by the rules:** {', '.join(safety['matched_phrases']) or 'none'}")
-        st.markdown(f"**Readings above a crisis limit:** {', '.join(safety.get('bp_readings', [])) or 'none'}")
+        st.markdown(
+            f"**Phrases matched by the rules:** {', '.join(safety['matched_phrases']) or 'none'}"
+        )
+        st.markdown(
+            f"**Readings above a crisis limit:** {', '.join(safety.get('bp_readings', [])) or 'none'}"
+        )
         st.markdown(f"**Model's urgency rating:** {safety['model_urgency']}")
 
     # ---------- Follow-up chat ----------
@@ -219,11 +226,15 @@ if report:
             show_text(question)
 
         with st.spinner("Looking that up..."):
-            result, error = call_api("POST", "/followup", {
-                "question": question,
-                "topic": report["topic"],
-                "history": st.session_state["history"],
-            })
+            result, error = call_api(
+                "POST",
+                "/followup",
+                {
+                    "question": question,
+                    "topic": report["topic"],
+                    "history": st.session_state["history"],
+                },
+            )
 
         if error:
             st.error(error)
@@ -239,5 +250,11 @@ if report:
             st.session_state["history"].append({"role": "user", "content": question})
             st.session_state["history"].append({"role": "assistant", "content": result["answer"]})
             st.session_state["chat"].append({"role": "user", "content": question})
-            st.session_state["chat"].append({"role": "assistant", "content": result["answer"],
-                                             "sources": result["sources"], "tools_used": tools_used})
+            st.session_state["chat"].append(
+                {
+                    "role": "assistant",
+                    "content": result["answer"],
+                    "sources": result["sources"],
+                    "tools_used": tools_used,
+                }
+            )
